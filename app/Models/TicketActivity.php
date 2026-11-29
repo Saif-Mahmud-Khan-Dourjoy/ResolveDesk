@@ -5,9 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/**
- * One entry in a ticket's audit trail (activity timeline).
- */
 class TicketActivity extends Model
 {
     public const ACTION_LABELS = [

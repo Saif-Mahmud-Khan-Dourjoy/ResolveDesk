@@ -7,7 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TicketComment extends Model
 {
-    // ticket_id and user_id are set by TicketService, not taken from the form.
     protected $fillable = [
         'message',
     ];

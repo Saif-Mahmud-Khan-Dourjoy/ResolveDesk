@@ -4,16 +4,8 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-/**
- * Laravel's standard queue tables.
- * - jobs:        pending queued jobs (QUEUE_CONNECTION=database). The queue worker reads from here.
- * - failed_jobs: jobs that failed after all retry attempts (see `php artisan queue:failed`).
- */
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('jobs', function (Blueprint $table) {
@@ -26,7 +18,6 @@ return new class extends Migration
             $table->unsignedInteger('created_at');
         });
 
-
         Schema::create('failed_jobs', function (Blueprint $table) {
             $table->id();
             $table->string('uuid')->unique();
@@ -38,9 +29,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('jobs');

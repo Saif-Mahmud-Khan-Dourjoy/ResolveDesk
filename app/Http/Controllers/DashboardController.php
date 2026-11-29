@@ -10,16 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-/**
- * One /dashboard URL, three different dashboards depending on the user's role.
- * All numbers come from real database queries.
- */
 class DashboardController extends Controller
 {
-    /** Admin statistics are cached for 60 seconds (and cleared after ticket changes). */
     private const ADMIN_STATS_TTL_SECONDS = 60;
 
-    /** Number of days shown in the "ticket creation trend" chart. */
     private const TREND_DAYS = 14;
 
     public function index(Request $request)
@@ -37,18 +31,12 @@ class DashboardController extends Controller
         return $this->customerDashboard($user);
     }
 
-    // =========================================================================
-    // Administrator
-    // =========================================================================
-
     private function adminDashboard()
     {
-        // Cache-aside: read from cache, or run buildAdminStatistics() and store the result.
         $stats = Cache::remember(TicketService::DASHBOARD_CACHE_KEY, self::ADMIN_STATS_TTL_SECONDS, function () {
             return $this->buildAdminStatistics();
         });
 
-        // NOT cached: these must always be current.
         $overdueCount = Ticket::overdue()->count();
 
         $recentTickets = Ticket::with(['category', 'creator', 'assignedAgent'])
@@ -79,13 +67,8 @@ class DashboardController extends Controller
         ]);
     }
 
-    /**
-     * The expensive aggregate queries. Runs only on a cache miss.
-     * Returns a plain array so it can be stored in the cache table.
-     */
     private function buildAdminStatistics(): array
     {
-        // SELECT status, COUNT(*) AS total FROM tickets GROUP BY status
         $countsByStatus = Ticket::select('status', DB::raw('COUNT(*) AS total'))
             ->groupBy('status')
             ->pluck('total', 'status');
@@ -95,7 +78,6 @@ class DashboardController extends Controller
             $statusCounts[$status] = (int) ($countsByStatus[$status] ?? 0);
         }
 
-        // SELECT priority, COUNT(*) AS total FROM tickets GROUP BY priority
         $countsByPriority = Ticket::select('priority', DB::raw('COUNT(*) AS total'))
             ->groupBy('priority')
             ->pluck('total', 'priority');
@@ -105,13 +87,11 @@ class DashboardController extends Controller
             $priorityCounts[$label] = (int) ($countsByPriority[$priority] ?? 0);
         }
 
-        // Category name => number of tickets (includes inactive categories).
         $categoryCounts = Category::withCount('tickets')
             ->orderBy('name')
             ->pluck('tickets_count', 'name')
             ->toArray();
 
-        // Tickets created per day for the last 14 days.
         $trendStart = now()->subDays(self::TREND_DAYS - 1)->startOfDay();
         $countsByDay = Ticket::where('created_at', '>=', $trendStart)
             ->select(DB::raw('DATE(created_at) AS day'), DB::raw('COUNT(*) AS total'))
@@ -124,8 +104,6 @@ class DashboardController extends Controller
             $trend[$date->format('d M')] = (int) ($countsByDay[$date->format('Y-m-d')] ?? 0);
         }
 
-        // Average hours from creation to (latest) resolution, for Resolved and Closed tickets.
-        // TIMESTAMPDIFF is a MySQL/MariaDB function.
         $averageMinutes = Ticket::whereIn('status', [Ticket::STATUS_RESOLVED, Ticket::STATUS_CLOSED])
             ->whereNotNull('resolved_at')
             ->value(DB::raw('AVG(TIMESTAMPDIFF(MINUTE, created_at, resolved_at))'));
@@ -142,10 +120,6 @@ class DashboardController extends Controller
             'generated_at' => now()->format('h:i:s A'),
         ];
     }
-
-    // =========================================================================
-    // Support agent (not cached)
-    // =========================================================================
 
     private function agentDashboard(User $agent)
     {
@@ -178,10 +152,6 @@ class DashboardController extends Controller
         ]);
     }
 
-    // =========================================================================
-    // Customer (not cached)
-    // =========================================================================
-
     private function customerDashboard(User $customer)
     {
         $counts = [
@@ -191,7 +161,6 @@ class DashboardController extends Controller
             'closed' => Ticket::where('created_by', $customer->id)->where('status', Ticket::STATUS_CLOSED)->count(),
         ];
 
-        // "Recent ticket updates" = the customer's tickets that changed most recently.
         $recentTickets = Ticket::with(['category', 'assignedAgent'])
             ->where('created_by', $customer->id)
             ->latest('updated_at')

@@ -7,14 +7,6 @@ use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * Creates tickets for tests. The ticket number is generated after insert,
- * exactly like TicketService does.
- *
- * Example: Ticket::factory()->assignedTo($agent)->create(['created_by' => $customer->id]);
- *
- * @extends Factory<Ticket>
- */
 class TicketFactory extends Factory
 {
     public function definition(): array
@@ -39,7 +31,6 @@ class TicketFactory extends Factory
         });
     }
 
-    /** Assigned to the given agent with status "assigned". */
     public function assignedTo(User $agent): static
     {
         return $this->state([

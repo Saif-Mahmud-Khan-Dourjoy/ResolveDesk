@@ -13,16 +13,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Short names so routes can write ->middleware('role:admin') and ->middleware('active').
         $middleware->alias([
             'role' => RoleMiddleware::class,
             'active' => ActiveUserMiddleware::class,
         ]);
 
-        // Where the "auth" middleware sends guests, and where "guest" sends logged-in users.
         $middleware->redirectGuestsTo('/login');
         $middleware->redirectUsersTo('/dashboard');
     })
-    ->withExceptions(function (Exceptions $exceptions): void {
-        //
-    })->create();
+    ->withExceptions(function (Exceptions $exceptions): void {})->create();

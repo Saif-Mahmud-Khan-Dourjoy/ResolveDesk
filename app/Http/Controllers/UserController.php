@@ -8,10 +8,6 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
-/**
- * User management (administrators only - see the role:admin route group).
- * Users are never deleted because tickets, comments and activities reference them.
- */
 class UserController extends Controller
 {
     private const PER_PAGE = 15;
@@ -60,7 +56,6 @@ class UserController extends Controller
 
         $validated['is_active'] = $request->boolean('is_active');
 
-        // The 'hashed' cast in the User model hashes the password automatically.
         $user = User::create($validated);
 
         return redirect()->route('users.show', $user)->with('success', "User {$user->name} was created.");
@@ -97,9 +92,8 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            // Unique, but ignore this user's own current email.
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
-            'password' => ['nullable', 'string', 'min:8', 'confirmed'], // optional when editing
+            'password' => ['nullable', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
             'is_active' => ['boolean'],
         ]);
@@ -108,7 +102,6 @@ class UserController extends Controller
 
         $this->ensureRoleOrStatusChangeIsAllowed($user, $validated['role'], $validated['is_active'], $request->user());
 
-        // Empty password field = keep the current password.
         if (empty($validated['password'])) {
             unset($validated['password']);
         }
@@ -118,7 +111,6 @@ class UserController extends Controller
         return redirect()->route('users.show', $user)->with('success', 'User updated successfully.');
     }
 
-    /** Activate / deactivate button on the user list and details page. */
     public function toggleActive(Request $request, User $user)
     {
         $newIsActive = ! $user->is_active;
@@ -133,10 +125,6 @@ class UserController extends Controller
         return back()->with('success', "User {$user->name} was {$word}.");
     }
 
-    /**
-     * Business rules for deactivating or changing the role of a user.
-     * Throws a ValidationException (shown as an error message) if not allowed.
-     */
     private function ensureRoleOrStatusChangeIsAllowed(User $user, string $newRole, bool $newIsActive, User $currentAdmin): void
     {
         $isDeactivating = $user->is_active && ! $newIsActive;
@@ -146,14 +134,12 @@ class UserController extends Controller
             return;
         }
 
-        // Rule 1: an administrator cannot deactivate or demote themselves.
         if ($user->id === $currentAdmin->id) {
             throw ValidationException::withMessages([
                 'is_active' => 'You cannot deactivate your own account or change your own role.',
             ]);
         }
 
-        // Rule 2: always keep at least one active administrator.
         if ($user->isAdmin() && $user->is_active) {
             $otherActiveAdmins = User::where('role', User::ROLE_ADMIN)
                 ->where('is_active', true)
@@ -167,7 +153,6 @@ class UserController extends Controller
             }
         }
 
-        // Rule 3: an agent responsible for unfinished or reopenable tickets must hand them over first.
         if ($user->isAgent()) {
             $responsibleTickets = Ticket::where('assigned_to', $user->id)
                 ->whereIn('status', [Ticket::STATUS_ASSIGNED, Ticket::STATUS_IN_PROGRESS, Ticket::STATUS_RESOLVED])
@@ -176,7 +161,7 @@ class UserController extends Controller
             if ($responsibleTickets > 0) {
                 throw ValidationException::withMessages([
                     'is_active' => "This agent is still responsible for {$responsibleTickets} unresolved or reopenable ticket(s). "
-                        . 'Reassign their Assigned/In Progress tickets and close their Resolved tickets first.',
+                        .'Reassign their Assigned/In Progress tickets and close their Resolved tickets first.',
                 ]);
             }
         }

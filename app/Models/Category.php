@@ -12,10 +12,8 @@ class Category extends Model
 {
     use HasFactory;
 
-    /** Cache key for the active-category dropdown list. */
     public const ACTIVE_CACHE_KEY = 'ticket:active-categories';
 
-    /** Keep the dropdown list for one hour (it is also cleared on every category change). */
     public const ACTIVE_CACHE_TTL_SECONDS = 3600;
 
     protected $fillable = [
@@ -36,21 +34,6 @@ class Category extends Model
         return $this->hasMany(Ticket::class);
     }
 
-    /**
-     * Active categories for ticket form dropdowns (cache-aside pattern).
-     *
-     * Cache::remember() first looks for the key in the cache:
-     *  - cache hit:  return the stored list, no categories query is run.
-     *  - cache miss: run the closure, store the result for the TTL, return it.
-     *
-     * We cache a PLAIN ARRAY, not Eloquent objects: Laravel 13 refuses to
-     * unserialize objects from the cache by default (config/cache.php
-     * 'serializable_classes' => false, a security protection). hydrate()
-     * turns the array rows back into Category models for the views.
-     *
-     * IMPORTANT: this list is only for DISPLAY. When a ticket is saved, the
-     * controller checks the categories table directly, never this cache.
-     */
     public static function activeForDropdown(): Collection
     {
         $rows = Cache::remember(self::ACTIVE_CACHE_KEY, self::ACTIVE_CACHE_TTL_SECONDS, function () {
@@ -60,7 +43,6 @@ class Category extends Model
         return Category::hydrate($rows);
     }
 
-    /** Remove the cached dropdown list so the next request rebuilds it. */
     public static function clearActiveCache(): void
     {
         Cache::forget(self::ACTIVE_CACHE_KEY);

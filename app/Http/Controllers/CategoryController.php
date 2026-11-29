@@ -8,17 +8,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
-/**
- * Standard CRUD for ticket categories (administrators only).
- * Every change clears two caches:
- *   - ticket:active-categories (ticket form dropdown)
- *   - dashboard:admin:stats    (the "tickets by category" chart shows category names)
- */
 class CategoryController extends Controller
 {
     public function index()
     {
-        // withCount('tickets') adds a "tickets_count" attribute using one sub-query.
         $categories = Category::withCount('tickets')->orderBy('name')->paginate(15);
 
         return view('categories.index', ['categories' => $categories]);
@@ -66,8 +59,6 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
-        // Business rule: categories used by tickets are kept (deactivate them instead).
-        // The foreign key (restrictOnDelete) would also block this at database level.
         if ($category->tickets()->exists()) {
             return back()->with('error', 'This category is used by existing tickets and cannot be deleted. Deactivate it instead.');
         }
