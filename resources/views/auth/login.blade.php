@@ -60,7 +60,7 @@
             </div>
         </div>
 
-        @if (app()->environment('local'))
+        {{-- @if (app()->environment('local'))
             <div class="card mt-3">
                 <div class="card-body small">
                     <div class="fw-semibold mb-1"><i class="bi bi-info-circle"></i> Local demo accounts (password: <code>password</code>)</div>
@@ -70,7 +70,7 @@
                     <div class="text-muted mt-1">Shown only when APP_ENV=local. For local demonstration only.</div>
                 </div>
             </div>
-        @endif
+        @endif --}}
     </div>
 </div>
 @endsection

@@ -43,7 +43,7 @@
 </div>
 
 {{-- Charts --}}
-<div class="row g-3 mb-4">
+{{-- <div class="row g-3 mb-4">
     <div class="col-lg-8">
         <div class="card h-100">
             <div class="card-header">Ticket creation trend (last 14 days)</div>
@@ -56,14 +56,14 @@
             <div class="card-body d-flex align-items-center justify-content-center"><canvas id="priorityChart" style="max-height: 240px;"></canvas></div>
         </div>
     </div>
-</div>
+</div> --}}
 
 <div class="row g-3">
     <div class="col-lg-5">
-        <div class="card mb-3">
+        {{-- <div class="card mb-3">
             <div class="card-header">Tickets by category</div>
             <div class="card-body"><canvas id="categoryChart" height="190"></canvas></div>
-        </div>
+        </div> --}}
 
         <div class="card">
             <div class="card-header">Support agent workload</div>
@@ -129,7 +129,7 @@
 
 @push('scripts')
 <script src="{{ asset('vendor/chartjs/chart.umd.min.js') }}"></script>
-<script>
+{{-- <script>
     // Blade's @@json directive safely converts the PHP arrays from DashboardController into JavaScript objects.
     // (Inside Blade, "@@" prints a literal "@" so this comment is not compiled as a directive.)
     const trendData = @json($stats['trend']);
@@ -181,5 +181,5 @@
             scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
         },
     });
-</script>
+</script> --}}
 @endpush

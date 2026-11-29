@@ -1,21 +1,8 @@
-/*
- * ResolveDesk near-real-time notifications (AJAX polling).
- *
- * How it works:
- *  1. Every POLL_INTERVAL_MS the browser asks the server (GET /notifications/feed)
- *     "what is my unread count and what are my latest notifications?"
- *  2. The badge and dropdown are updated without reloading the page.
- *  3. Notifications that are genuinely NEW since the previous poll are shown
- *     as Bootstrap toasts. IDs already shown are remembered, so the same
- *     toast never appears twice.
- *
- * This is "polling", not true server push: a new notification appears within
- * a few seconds, not instantly. WebSockets would be the push-based alternative.
- */
+
 (function () {
     'use strict';
 
-    // ---- Configuration (change the polling interval here) -------------------
+   
     const POLL_INTERVAL_MS = 5000;          // 5 seconds while the tab is visible
     const HIDDEN_POLL_INTERVAL_MS = 30000;  // slower polling while the tab is hidden
 
@@ -42,10 +29,7 @@
     let isStopped = false;          // set when the session has expired
     const shownToastIds = new Set();
 
-    // =========================================================================
-    // Polling loop: recursive setTimeout (the next poll is scheduled only
-    // AFTER the current request has finished, so requests never overlap).
-    // =========================================================================
+    
 
     async function poll() {
         if (isRequestRunning || isStopped) {
@@ -127,11 +111,7 @@
         listContainer.appendChild(message);
     }
 
-    // =========================================================================
-    // Rendering. User-generated text (ticket subjects, comments) is always
-    // inserted with textContent, never innerHTML, so it cannot run as HTML/JS (XSS).
-    // =========================================================================
-
+   
     function updateBadge(unreadCount) {
         if (unreadCount > 0) {
             countBadge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
@@ -226,10 +206,7 @@
         });
     }
 
-    // =========================================================================
-    // Data-changing requests (POST) include the CSRF token.
-    // =========================================================================
-
+  
     async function postJson(url) {
         const response = await fetch(url, {
             method: 'POST',
@@ -251,7 +228,7 @@
         return response.json();
     }
 
-    /** Mark as read, then open the ticket. The ticket page checks permission again (403 if revoked). */
+   
     async function openNotification(item) {
         try {
             if (!item.is_read) {
@@ -280,6 +257,6 @@
         }
     });
 
-    // First request immediately on page load.
+   
     poll();
 })();
